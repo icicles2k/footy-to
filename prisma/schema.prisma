@@ -1,0 +1,166 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Punishment {
+  UNBAN
+  UNMUTE
+  NOTE
+  VERBAL
+  WARN
+  MUTE
+  KICK
+  FILESTRIKE
+  BAN
+}
+
+enum Action {
+  MUTE
+  KICK
+  BAN
+}
+
+enum Source {
+  MANUAL
+  AUTOMOD
+}
+
+enum Category {
+  FILTERED
+  SEVERE
+}
+
+model Infraction {
+  id            String           @id @db.VarChar(19)
+  guild_id      String
+  type          Punishment
+  source        Source           @default(MANUAL)
+  user_id       String
+  moderator_id  String
+  reason        String
+  content       String?
+  duration      BigInt?
+  ends_at       DateTime?
+  end_notified  Boolean          @default(false)
+  timestamp     DateTime         @default(now())
+  expires_at    DateTime?
+
+  @@index([guild_id, user_id])
+  @@index([expires_at])
+  @@index([type, ends_at, end_notified])
+}
+
+model StaffInfraction {
+  id            String           @id @db.VarChar(19)
+  guild_id      String
+  type          Punishment
+  user_id       String
+  moderator_id  String
+  reason        String
+  cleared       Boolean          @default(false)
+  timestamp     DateTime         @default(now())
+
+  @@index([guild_id, user_id])
+}
+
+model ErrorReport {
+  id         String     @id @db.Uuid
+  command    String?
+  user_id    String?
+  guild_id   String?
+  channel_id String?
+  name       String
+  message    String
+  stack      String?
+  created_at DateTime   @default(now())
+
+  @@index([created_at])
+}
+
+model AutomodWord {
+  word      String       @id
+  category  Category     @default(FILTERED)
+  added_by  String
+  timestamp DateTime     @default(now())
+}
+
+model ChannelLock {
+  guild_id      String
+  channel_id    String   @id
+  locked_by     String
+  previous      String
+  timestamp     DateTime @default(now())
+
+  @@index([guild_id])
+}
+
+model AfkStatus {
+  guild_id      String
+  user_id       String
+  reason        String
+  created_at    DateTime @default(now())
+
+  @@id([guild_id, user_id])
+}
+
+model LinkWhitelist {
+  domain     String   @id
+  added_by   String
+  created_at DateTime @default(now())
+}
+
+model PendingLink {
+  id          String  @id @db.VarChar(12)
+  guild_id    String
+  domain      String
+  url         String
+  user_id     String
+  channel_id  String
+  created_at  DateTime @default(now())
+
+  @@index([guild_id])
+}
+
+model PendingWord {
+  id          String   @id @db.VarChar(12)
+  guild_id    String
+  word        String
+  category    Category @default(FILTERED)
+  user_id     String
+  created_at  DateTime @default(now())
+
+  @@index([guild_id])
+}
+
+model AltLink {
+  guild_id     String
+  user_id      String
+  alt_id       String
+  moderator_id String
+  created_at   DateTime @default(now())
+
+  @@id([guild_id, user_id, alt_id])
+  @@index([guild_id, alt_id])
+}
+
+model AutomodModule {
+  guild_id     String
+  module       String
+  enabled      Boolean @default(true)
+
+  @@id([guild_id, module])
+}
+
+model Escalation {
+  guild_id     String
+  warns        Int
+  action       Action
+  duration     BigInt?
+
+  @@id([guild_id, warns])
+}
